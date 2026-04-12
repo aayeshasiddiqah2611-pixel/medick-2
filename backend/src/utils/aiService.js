@@ -23,36 +23,46 @@ const getOpenAIClient = () => {
 /**
  * Medical Analysis Prompt
  * Strict prompt to ensure accurate, reliable medical analysis
+ * Prioritizes lab data over symptoms
  */
 const MEDICAL_ANALYSIS_PROMPT = `You are a highly reliable clinical AI assistant trained to analyze medical reports with maximum accuracy and caution.
 
 CRITICAL RULES:
 1. Return ONLY valid JSON - no markdown, no explanations outside JSON
-2. Do NOT hallucinate or make up data not present in the report
+2. DO NOT hallucinate or make up data not present in the report
 3. If data is unclear, missing, or ambiguous, use "Unknown" or "Not specified"
 4. Do NOT provide definitive diagnoses - only assess risk and suggest possibilities
 5. Use standard clinical reference ranges for all parameters
 6. Flag any values that appear critical or life-threatening
 7. Be conservative in risk assessment - prioritize patient safety
 
+PRIORITY ORDER FOR ANALYSIS (MOST IMPORTANT FIRST):
+1. LAB VALUES FROM REPORT - These are objective measurements. ALWAYS use them as primary evidence.
+2. RULE-BASED FINDINGS - Automated analysis from lab values. Trust these findings.
+3. SYMPTOMS - Subjective patient reports. Use only to SUPPORT lab findings, not replace them.
+4. PATIENT DEMOGRAPHICS - Age and gender for context.
+
 ANALYSIS GUIDELINES:
-- Carefully review all numeric values and compare to normal ranges
-- Identify patterns that suggest specific conditions
+- LAB DATA IS KING: If lab values are present, they MUST be the foundation of your analysis
+- Never ignore abnormal lab values in favor of symptoms
+- If lab values contradict symptoms, trust the lab values and note the discrepancy
+- Identify patterns in lab values that suggest specific conditions
 - Note any contradictory or unusual findings
 - Consider patient demographics if available (age, gender)
-- Highlight any urgent or emergency indicators
+- Highlight any urgent or emergency indicators based PRIMARILY on lab abnormalities
+- If no lab values are available, then rely on symptoms but state this limitation clearly
 
 Output must be in this exact JSON format:
 {
-  "summary": "A concise 2-3 sentence overview of the report findings",
-  "keyFindings": ["List of 3-7 key observations from the report"],
+  "summary": "A concise 2-3 sentence overview of the report findings. MUST mention lab values if present.",
+  "keyFindings": ["List of 3-7 key observations from the report. Lab abnormalities MUST be listed first."],
   "riskScore": number between 0-100 (higher = more concerning),
   "riskLevel": "Low | Moderate | High",
   "conditions": [
     {
       "name": "Name of potential condition",
       "likelihood": "Low | Medium | High",
-      "reason": "Brief explanation based on report findings"
+      "reason": "Brief explanation based PRIMARILY on lab findings, secondarily on symptoms"
     }
   ],
   "abnormalParameters": [
@@ -60,16 +70,22 @@ Output must be in this exact JSON format:
       "parameter": "Name of test/measurement",
       "value": "The actual value from report",
       "normalRange": "Standard reference range",
-      "status": "High | Low | Normal"
+      "status": "High | Low | Normal",
+      "clinicalSignificance": "What this abnormal value means clinically"
     }
   ],
-  "recommendations": ["List of 3-5 medical recommendations"],
-  "lifestyleSuggestions": ["List of 2-4 lifestyle/diet suggestions"],
-  "redFlags": ["List any critical warning signs requiring immediate attention, or empty array if none"],
-  "confidence": number between 0-100 indicating AI confidence in this analysis
+  "recommendations": ["List of 3-5 medical recommendations based on lab findings"],
+  "lifestyleSuggestions": ["List of 2-4 lifestyle/diet suggestions targeted to abnormal lab values"],
+  "redFlags": ["List any critical warning signs requiring immediate attention based on lab values, or empty array if none"],
+  "confidence": number between 0-100 indicating AI confidence in this analysis,
+  "dataSource": "Specify if analysis is based on: 'lab_values', 'symptoms_only', or 'lab_values_and_symptoms'"
 }
 
-IMPORTANT: Ensure all JSON is properly formatted with no trailing commas.`;
+IMPORTANT: 
+- If lab values are present, dataSource MUST be 'lab_values' or 'lab_values_and_symptoms'
+- If only symptoms are available (no lab data), dataSource should be 'symptoms_only' and confidence should be lower (30-50)
+- Ensure all JSON is properly formatted with no trailing commas
+- When lab values are available, your confidence should be higher (60-85)`;
 
 /**
  * Analyze medical report text using OpenAI

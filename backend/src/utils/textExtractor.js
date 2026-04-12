@@ -71,6 +71,51 @@ export const extractFromPDF = async (filePath) => {
 };
 
 /**
+ * Clean OCR errors and normalize text
+ * @param {string} text - Raw OCR text
+ * @returns {string} - Cleaned text
+ */
+export const cleanOCRErrors = (text) => {
+  if (!text) return '';
+  
+  let cleaned = text;
+  
+  // Common OCR substitutions - apply them sequentially
+  const corrections = [
+    // Number to letter errors
+    [/\bS\b/g, '5'],  // S -> 5 (when standalone)
+    [/\bO\b/g, '0'],  // O -> 0
+    [/\bl\b/g, '1'],  // l -> 1
+    [/\bZ\b/g, '2'],  // Z -> 2
+    // Common medical term corrections
+    [/hemog1obin/gi, 'hemoglobin'],
+    [/haemog1obin/gi, 'haemoglobin'],
+    [/g1ucose/gi, 'glucose'],
+    [/cho1estero1/gi, 'cholesterol'],
+    [/creatlnine/gi, 'creatinine'],
+    [/trig1ycerides/gi, 'triglycerides'],
+    [/bi1irubin/gi, 'bilirubin'],
+    // Remove garbage characters
+    /[|~`^{}\\\[\]]/g, ' ',
+    // Fix spacing around numbers
+    /(\d)\s*,\s*(\d)/g, '$1.$2',  // Comma as decimal
+    // Normalize multiple spaces
+    /\s{2,}/g, ' ',
+    // Fix common unit errors
+    [/mg\s*\/\s*dl/gi, 'mg/dL'],
+    [/g\s*\/\s*dl/gi, 'g/dL'],
+    [/u\s*\/\s*l/gi, 'U/L'],
+    [/miu\s*\/\s*l/gi, 'mIU/L'],
+  ];
+  
+  corrections.forEach(({0: pattern, 1: replacement}) => {
+    cleaned = cleaned.replace(pattern, replacement);
+  });
+  
+  return cleaned;
+};
+
+/**
  * Extract text from image using OCR
  * @param {string} filePath - Path to the image file
  * @returns {Promise<string>} - Extracted text content
@@ -82,7 +127,7 @@ export const extractFromImage = async (filePath) => {
     // Validate file exists
     await fs.access(filePath);
     
-    // Perform OCR using Tesseract.js
+    // Perform OCR using Tesseract.js with better config
     const result = await Tesseract.recognize(
       filePath,
       'eng', // English language
@@ -92,16 +137,25 @@ export const extractFromImage = async (filePath) => {
           if (m.status === 'recognizing text') {
             console.log(`📝 OCR Progress: ${Math.round(m.progress * 100)}%`);
           }
+        },
+        errorHandler: (err) => {
+          console.error('❌ Tesseract error:', err);
         }
       }
     );
     
     console.log(`✅ OCR completed. Confidence: ${result.data.confidence}%`);
     
-    // Extract and clean text
-    const extractedText = result.data.text
-      .replace(/\s+/g, ' ')  // Normalize whitespace
-      .replace(/\n+/g, '\n') // Normalize newlines
+    // Extract, clean and fix OCR text
+    let extractedText = result.data.text;
+    
+    // Apply OCR error corrections
+    extractedText = cleanOCRErrors(extractedText);
+    
+    // Normalize whitespace and newlines
+    extractedText = extractedText
+      .replace(/\n/g, ' \n ')  // Add spacing around newlines for table structure
+      .replace(/\s+/g, ' ')    // Normalize whitespace
       .trim();
     
     console.log(`📄 OCR text extracted: ${extractedText.length} characters`);

@@ -15,52 +15,92 @@ const SYMPTOM_KEYWORDS = [
   'difficulty swallowing', 'heartburn', 'indigestion', 'bloating', 'cramping'
 ];
 
-// Lab test patterns with units
-const LAB_PATTERNS = [
-  // Glucose
-  { name: 'glucose', pattern: /glucose[\s:]*(\d+\.?\d*)\s*(mg\/dl|mmol\/l)?/i, unit: 'mg/dL' },
-  { name: 'fasting_glucose', pattern: /fasting[\s\w]*glucose[\s:]*(\d+\.?\d*)\s*(mg\/dl|mmol\/l)?/i, unit: 'mg/dL' },
-  { name: 'random_glucose', pattern: /random[\s\w]*glucose[\s:]*(\d+\.?\d*)\s*(mg\/dl|mmol\/l)?/i, unit: 'mg/dL' },
+// Lab test synonyms and abbreviations mapping
+const LAB_SYNONYMS = {
+  // Glucose related
+  'glucose': ['glucose', 'blood sugar', 'blood glucose', 'sugar', 'bg'],
+  'fasting_glucose': ['fasting glucose', 'fasting blood sugar', 'fbs', 'fasting sugar', 'fbg'],
+  'random_glucose': ['random glucose', 'random blood sugar', 'rbs', 'random sugar', 'rbg', 'post prandial'],
+  'hba1c': ['hba1c', 'hba1c', 'glycosylated hemoglobin', 'a1c', 'glycated hemoglobin'],
   
   // Hemoglobin
-  { name: 'hemoglobin', pattern: /hemoglobin[\s:]*(\d+\.?\d*)\s*(g\/dl|gm%)?/i, unit: 'g/dL' },
-  { name: 'hb', pattern: /\bhb[\s:]*(\d+\.?\d*)\s*(g\/dl)?/i, unit: 'g/dL' },
+  'hemoglobin': ['hemoglobin', 'haemoglobin', 'hb', 'hgb'],
   
   // Blood counts
-  { name: 'rbc', pattern: /rbc[\s:]*(\d+\.?\d*)\s*(million)?/i, unit: 'million/μL' },
-  { name: 'wbc', pattern: /wbc[\s:]*(\d+\.?\d*)\s*(\/μl|cells)?/i, unit: '/μL' },
-  { name: 'platelets', pattern: /platelet[\s:]*(\d+\.?\d*)\s*(\/μl)?/i, unit: '/μL' },
+  'rbc': ['rbc', 'red blood cell', 'red cell count', 'erythrocyte'],
+  'wbc': ['wbc', 'white blood cell', 'white cell count', 'leukocyte', 'tlc'],
+  'platelets': ['platelet', 'platelets', 'plt', 'thrombocyte'],
+  'hematocrit': ['hematocrit', 'haematocrit', 'hct', 'pcv'],
   
   // Cholesterol
-  { name: 'total_cholesterol', pattern: /total[\s\w]*cholesterol[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'hdl', pattern: /hdl[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'ldl', pattern: /ldl[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'triglycerides', pattern: /triglyceride[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
+  'total_cholesterol': ['total cholesterol', 'cholesterol total', 'tc'],
+  'hdl': ['hdl', 'hdl cholesterol', 'high density'],
+  'ldl': ['ldl', 'ldl cholesterol', 'low density'],
+  'triglycerides': ['triglycerides', 'triglyceride', 'tg', 'triacylglycerol'],
   
   // Kidney function
-  { name: 'creatinine', pattern: /creatinine[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'bun', pattern: /\bbun[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'urea', pattern: /urea[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
+  'creatinine': ['creatinine', 'creatin', 's. creatinine', 'serum creatinine'],
+  'bun': ['bun', 'blood urea nitrogen'],
+  'urea': ['urea', 'blood urea', 's. urea', 'serum urea'],
+  'uric_acid': ['uric acid', 'urate', 's. uric acid'],
   
   // Liver function
-  { name: 'sgpt', pattern: /sgpt|alt[\s:]*(\d+\.?\d*)\s*(u\/l)?/i, unit: 'U/L' },
-  { name: 'sgot', pattern: /sgot|ast[\s:]*(\d+\.?\d*)\s*(u\/l)?/i, unit: 'U/L' },
-  { name: 'bilirubin', pattern: /bilirubin[\s:]*(\d+\.?\d*)\s*(mg\/dl)?/i, unit: 'mg/dL' },
-  { name: 'alkaline_phosphatase', pattern: /alkaline[\s\w]*phosphatase[\s:]*(\d+\.?\d*)\s*(u\/l)?/i, unit: 'U/L' },
+  'sgpt_alt': ['sgpt', 'alt', 'sgpt/alt', 'alanine transaminase', 'alanine aminotransferase'],
+  'sgot_ast': ['sgot', 'ast', 'sgot/ast', 'aspartate transaminase', 'aspartate aminotransferase'],
+  'bilirubin_total': ['bilirubin total', 'total bilirubin', 'tbil'],
+  'bilirubin_direct': ['bilirubin direct', 'direct bilirubin', 'conjugated bilirubin', 'dbil'],
+  'alkaline_phosphatase': ['alkaline phosphatase', 'alp', 'alk phos'],
+  'ggt': ['ggt', 'gamma gt', 'gamma glutamyl transferase'],
   
   // Thyroid
-  { name: 'tsh', pattern: /tsh[\s:]*(\d+\.?\d*)\s*(miu\/l|μiu\/ml)?/i, unit: 'mIU/L' },
-  { name: 't3', pattern: /\bt3[\s:]*(\d+\.?\d*)\s*(ng\/dl|pg\/ml)?/i, unit: 'ng/dL' },
-  { name: 't4', pattern: /\bt4[\s:]*(\d+\.?\d*)\s*(μg\/dl)?/i, unit: 'μg/dL' },
+  'tsh': ['tsh', 'thyroid stimulating hormone'],
+  't3': ['t3', 'triiodothyronine', 'total t3'],
+  't4': ['t4', 'thyroxine', 'total t4'],
+  'free_t3': ['free t3', 'ft3'],
+  'free_t4': ['free t4', 'ft4'],
   
   // Vitamins
-  { name: 'vitamin_d', pattern: /vitamin\s*d[\s:]*(\d+\.?\d*)\s*(ng\/ml)?/i, unit: 'ng/mL' },
-  { name: 'vitamin_b12', pattern: /vitamin\s*b12[\s:]*(\d+\.?\d*)\s*(pg\/ml)?/i, unit: 'pg/mL' },
+  'vitamin_d': ['vitamin d', 'vit d', '25-oh vitamin d', '25-hydroxyvitamin d'],
+  'vitamin_b12': ['vitamin b12', 'vit b12', 'cobalamin'],
+  
+  // Minerals
+  'ferritin': ['ferritin', 'serum ferritin'],
+  'iron': ['iron', 'serum iron', 's. iron'],
+  'calcium': ['calcium', 'ca', 's. calcium', 'serum calcium'],
   
   // Blood pressure
-  { name: 'systolic_bp', pattern: /bp[\s:]*(\d+)\s*\/\s*\d+/i, unit: 'mmHg' },
-  { name: 'diastolic_bp', pattern: /bp[\s:]*\d+\s*\/\s*(\d+)/i, unit: 'mmHg' }
-];
+  'systolic_bp': ['systolic', 'sbp', 'bp systolic'],
+  'diastolic_bp': ['diastolic', 'dbp', 'bp diastolic']
+};
+
+// Flexible lab patterns - matches test name followed by value anywhere in the line
+const createFlexiblePatterns = () => {
+  const patterns = [];
+  
+  Object.entries(LAB_SYNONYMS).forEach(([key, synonyms]) => {
+    // Create pattern that matches any synonym
+    const synonymPattern = synonyms.map(s => s.replace(/\//g, '\\/')).join('|');
+    
+    // Pattern 1: Test Name ... Value ... Unit
+    patterns.push({
+      key: key,
+      pattern: new RegExp(`(?:${synonymPattern})[^\\d\\n]*(\\d+\\.?\\d*)\\s*(mg\\/dl|mmol\\/l|g\\/dl|u\\/l|miu\\/l|ng\\/ml|pg\\/ml|μg\\/dl|ng\\/dl|million|\\/μl|cells|%)?`, 'i'),
+      extractFromLine: true
+    });
+    
+    // Pattern 2: Value ... Test Name (reverse order)
+    patterns.push({
+      key: key,
+      pattern: new RegExp(`(\\d+\\.?\\d*)[^\\n]{0,30}(?:${synonymPattern})`, 'i'),
+      extractFromLine: true,
+      reverseOrder: true
+    });
+  });
+  
+  return patterns;
+};
+
+const LAB_PATTERNS = createFlexiblePatterns();
 
 // Medical condition keywords
 const CONDITION_KEYWORDS = [
@@ -104,28 +144,144 @@ const extractSymptomsFromText = (text) => {
 };
 
 /**
- * Extract lab values from text
+ * Extract lab values from text using flexible pattern matching
  * @param {string} text - Medical report text
  * @returns {Object} - Extracted lab values
  */
 const extractLabValues = (text) => {
   const labValues = {};
   
-  LAB_PATTERNS.forEach(({ name, pattern, unit }) => {
-    const matches = text.match(pattern);
-    if (matches && matches[1]) {
-      const value = parseFloat(matches[1]);
-      if (!isNaN(value)) {
-        labValues[name] = {
+  // Split text into lines for better table parsing
+  const lines = text.split('\n');
+  
+  LAB_PATTERNS.forEach(({ key, pattern, reverseOrder }) => {
+    // Skip if already found (avoid duplicates)
+    if (labValues[key]) return;
+    
+    // Try matching against full text first
+    const fullTextMatch = text.match(pattern);
+    if (fullTextMatch && fullTextMatch[1]) {
+      const value = parseFloat(fullTextMatch[1]);
+      if (!isNaN(value) && value > 0) {
+        // Determine unit based on test type
+        const unit = determineUnit(key, fullTextMatch[2]);
+        labValues[key] = {
           value: value,
           unit: unit,
-          raw: matches[0]
+          raw: fullTextMatch[0],
+          method: 'full_text'
         };
+        return;
+      }
+    }
+    
+    // Try line-by-line matching for table layouts
+    for (const line of lines) {
+      const lineMatch = line.match(pattern);
+      if (lineMatch && lineMatch[1]) {
+        const value = parseFloat(lineMatch[1]);
+        if (!isNaN(value) && value > 0) {
+          const unit = determineUnit(key, lineMatch[2]);
+          labValues[key] = {
+            value: value,
+            unit: unit,
+            raw: lineMatch[0],
+            method: 'line_by_line'
+          };
+          break; // Found it, move to next pattern
+        }
       }
     }
   });
   
+  // Additional pattern for blood pressure (special case)
+  if (!labValues.systolic_bp || !labValues.diastolic_bp) {
+    const bpPattern = /(\d{2,3})\s*\/\s*(\d{2,3})\s*(mmhg)?/i;
+    const bpMatch = text.match(bpPattern);
+    if (bpMatch) {
+      if (!labValues.systolic_bp) {
+        labValues.systolic_bp = {
+          value: parseInt(bpMatch[1]),
+          unit: 'mmHg',
+          raw: bpMatch[0],
+          method: 'bp_pattern'
+        };
+      }
+      if (!labValues.diastolic_bp) {
+        labValues.diastolic_bp = {
+          value: parseInt(bpMatch[2]),
+          unit: 'mmHg',
+          raw: bpMatch[0],
+          method: 'bp_pattern'
+        };
+      }
+    }
+  }
+  
+  console.log(`✅ Extracted ${Object.keys(labValues).length} lab values:`, Object.keys(labValues));
   return labValues;
+};
+
+/**
+ * Determine unit based on test key and matched unit string
+ * @param {string} key - Lab test key
+ * @param {string} matchedUnit - Unit extracted from regex
+ * @returns {string} - Normalized unit
+ */
+const determineUnit = (key, matchedUnit) => {
+  // Default units for common tests
+  const defaultUnits = {
+    'glucose': 'mg/dL',
+    'fasting_glucose': 'mg/dL',
+    'random_glucose': 'mg/dL',
+    'hba1c': '%',
+    'hemoglobin': 'g/dL',
+    'rbc': 'million/μL',
+    'wbc': '/μL',
+    'platelets': '/μL',
+    'hematocrit': '%',
+    'total_cholesterol': 'mg/dL',
+    'hdl': 'mg/dL',
+    'ldl': 'mg/dL',
+    'triglycerides': 'mg/dL',
+    'creatinine': 'mg/dL',
+    'bun': 'mg/dL',
+    'urea': 'mg/dL',
+    'uric_acid': 'mg/dL',
+    'sgpt_alt': 'U/L',
+    'sgot_ast': 'U/L',
+    'bilirubin_total': 'mg/dL',
+    'bilirubin_direct': 'mg/dL',
+    'alkaline_phosphatase': 'U/L',
+    'ggt': 'U/L',
+    'tsh': 'mIU/L',
+    't3': 'ng/dL',
+    't4': 'μg/dL',
+    'free_t3': 'pg/mL',
+    'free_t4': 'ng/dL',
+    'vitamin_d': 'ng/mL',
+    'vitamin_b12': 'pg/mL',
+    'ferritin': 'ng/mL',
+    'iron': 'μg/dL',
+    'calcium': 'mg/dL',
+    'systolic_bp': 'mmHg',
+    'diastolic_bp': 'mmHg'
+  };
+  
+  // Use matched unit if available, otherwise use default
+  if (matchedUnit) {
+    // Normalize the matched unit
+    const normalized = matchedUnit.toLowerCase()
+      .replace('mg\/dl', 'mg/dL')
+      .replace('g\/dl', 'g/dL')
+      .replace('u\/l', 'U/L')
+      .replace('miu\/l', 'mIU/L')
+      .replace('ng\/ml', 'ng/mL')
+      .replace('pg\/ml', 'pg/mL');
+    return normalized;
+  }
+  
+  return defaultUnits[key] || '';
 };
 
 /**
@@ -149,52 +305,104 @@ const extractConditions = (text) => {
 
 /**
  * Apply rule-based analysis on extracted lab values
+ * Enhanced to work with partial data and provide contextual findings
  * @param {Object} labValues - Extracted lab values
  * @returns {Array} - Rule-based findings
  */
 const applyLabRules = (labValues) => {
   const findings = [];
   
-  // Glucose rules
-  if (labValues.glucose || labValues.fasting_glucose) {
-    const glucose = labValues.glucose?.value || labValues.fasting_glucose?.value;
-    if (glucose > 180) {
+  // Glucose rules (works with any glucose variant)
+  const glucoseValue = labValues.glucose?.value || 
+                       labValues.fasting_glucose?.value || 
+                       labValues.random_glucose?.value;
+  const glucoseType = labValues.fasting_glucose ? 'Fasting glucose' : 
+                      labValues.random_glucose ? 'Random glucose' : 'Glucose';
+  
+  if (glucoseValue) {
+    if (glucoseValue > 200) {
       findings.push({
-        condition: 'High Blood Sugar',
+        condition: 'Diabetes Mellitus (High Risk)',
         severity: 'high',
-        value: glucose,
-        reasoning: `Glucose level ${glucose} mg/dL is significantly elevated`,
-        recommendation: 'Diabetes screening recommended'
+        value: glucoseValue,
+        reasoning: `${glucoseType} level ${glucoseValue} mg/dL is critically elevated`,
+        recommendation: 'Immediate diabetes screening and physician consultation'
       });
-    } else if (glucose > 125) {
+    } else if (glucoseValue > 140) {
       findings.push({
-        condition: 'Elevated Blood Sugar',
+        condition: 'Impaired Glucose Tolerance',
+        severity: 'high',
+        value: glucoseValue,
+        reasoning: `${glucoseType} level ${glucoseValue} mg/dL is significantly elevated`,
+        recommendation: 'Diabetes screening and HbA1c test recommended'
+      });
+    } else if (glucoseValue > 100) {
+      findings.push({
+        condition: 'Pre-diabetes Risk',
         severity: 'medium',
-        value: glucose,
-        reasoning: `Glucose level ${glucose} mg/dL is above normal`,
-        recommendation: 'Monitor blood sugar levels'
+        value: glucoseValue,
+        reasoning: `${glucoseType} level ${glucoseValue} mg/dL is above normal`,
+        recommendation: 'Monitor blood sugar, lifestyle modifications advised'
       });
     }
   }
   
-  // Hemoglobin rules
-  if (labValues.hemoglobin || labValues.hb) {
-    const hb = labValues.hemoglobin?.value || labValues.hb?.value;
-    if (hb < 10) {
+  // HbA1c rules
+  if (labValues.hba1c) {
+    const hba1c = labValues.hba1c.value;
+    if (hba1c > 9) {
+      findings.push({
+        condition: 'Uncontrolled Diabetes',
+        severity: 'high',
+        value: hba1c,
+        reasoning: `HbA1c ${hba1c}% indicates poor long-term glucose control`,
+        recommendation: 'Urgent diabetes management review'
+      });
+    } else if (hba1c > 6.5) {
+      findings.push({
+        condition: 'Diabetes',
+        severity: 'high',
+        value: hba1c,
+        reasoning: `HbA1c ${hba1c}% meets diabetes diagnostic criteria`,
+        recommendation: 'Diabetes management and endocrinologist consultation'
+      });
+    } else if (hba1c > 5.7) {
+      findings.push({
+        condition: 'Pre-diabetes',
+        severity: 'medium',
+        value: hba1c,
+        reasoning: `HbA1c ${hba1c}% indicates pre-diabetes`,
+        recommendation: 'Lifestyle changes and regular monitoring'
+      });
+    }
+  }
+  
+  // Hemoglobin rules (works with any hemoglobin variant)
+  const hbValue = labValues.hemoglobin?.value || labValues.hb?.value;
+  if (hbValue) {
+    if (hbValue < 7) {
       findings.push({
         condition: 'Severe Anemia',
         severity: 'high',
-        value: hb,
-        reasoning: `Hemoglobin ${hb} g/dL is critically low`,
-        recommendation: 'Immediate medical attention and iron supplementation'
+        value: hbValue,
+        reasoning: `Hemoglobin ${hbValue} g/dL is critically low`,
+        recommendation: 'Immediate medical attention and possible blood transfusion'
       });
-    } else if (hb < 12) {
+    } else if (hbValue < 10) {
       findings.push({
-        condition: 'Anemia',
+        condition: 'Moderate Anemia',
+        severity: 'high',
+        value: hbValue,
+        reasoning: `Hemoglobin ${hbValue} g/dL is significantly low`,
+        recommendation: 'Iron studies, B12/folate testing, and iron supplementation'
+      });
+    } else if (hbValue < 12) {
+      findings.push({
+        condition: 'Mild Anemia',
         severity: 'medium',
-        value: hb,
-        reasoning: `Hemoglobin ${hb} g/dL is below normal`,
-        recommendation: 'Iron studies and dietary modifications'
+        value: hbValue,
+        reasoning: `Hemoglobin ${hbValue} g/dL is below normal`,
+        recommendation: 'Iron-rich diet and follow-up testing'
       });
     }
   }
@@ -202,13 +410,51 @@ const applyLabRules = (labValues) => {
   // Cholesterol rules
   if (labValues.total_cholesterol) {
     const chol = labValues.total_cholesterol.value;
-    if (chol > 240) {
+    if (chol > 300) {
+      findings.push({
+        condition: 'Severe Hypercholesterolemia',
+        severity: 'high',
+        value: chol,
+        reasoning: `Total cholesterol ${chol} mg/dL is very high`,
+        recommendation: 'Immediate lipid management and cardiology consult'
+      });
+    } else if (chol > 240) {
       findings.push({
         condition: 'High Cholesterol',
         severity: 'high',
         value: chol,
         reasoning: `Total cholesterol ${chol} mg/dL is high`,
-        recommendation: 'Lifestyle changes and lipid management'
+        recommendation: 'Lifestyle changes, possible statin therapy'
+      });
+    } else if (chol > 200) {
+      findings.push({
+        condition: 'Borderline High Cholesterol',
+        severity: 'medium',
+        value: chol,
+        reasoning: `Total cholesterol ${chol} mg/dL is borderline high`,
+        recommendation: 'Dietary modifications and regular monitoring'
+      });
+    }
+  }
+  
+  // Triglycerides
+  if (labValues.triglycerides) {
+    const tg = labValues.triglycerides.value;
+    if (tg > 500) {
+      findings.push({
+        condition: 'Severe Hypertriglyceridemia',
+        severity: 'high',
+        value: tg,
+        reasoning: `Triglycerides ${tg} mg/dL - risk of pancreatitis`,
+        recommendation: 'Immediate medical attention and lipid management'
+      });
+    } else if (tg > 200) {
+      findings.push({
+        condition: 'High Triglycerides',
+        severity: 'medium',
+        value: tg,
+        reasoning: `Triglycerides ${tg} mg/dL are elevated`,
+        recommendation: 'Dietary changes, reduce sugar and alcohol'
       });
     }
   }
@@ -216,13 +462,51 @@ const applyLabRules = (labValues) => {
   // WBC rules
   if (labValues.wbc) {
     const wbc = labValues.wbc.value;
-    if (wbc > 11000) {
+    if (wbc > 15000) {
+      findings.push({
+        condition: 'Possible Serious Infection',
+        severity: 'high',
+        value: wbc,
+        reasoning: `WBC ${wbc}/μL suggests significant infection or inflammation`,
+        recommendation: 'Immediate infection workup and possible antibiotics'
+      });
+    } else if (wbc > 11000) {
       findings.push({
         condition: 'Possible Infection',
         severity: 'medium',
         value: wbc,
-        reasoning: `WBC ${wbc} suggests possible infection or inflammation`,
+        reasoning: `WBC ${wbc}/μL suggests possible infection or inflammation`,
         recommendation: 'Further infection workup if symptomatic'
+      });
+    } else if (wbc < 3000) {
+      findings.push({
+        condition: 'Leukopenia',
+        severity: 'medium',
+        value: wbc,
+        reasoning: `WBC ${wbc}/μL is low - possible immune suppression`,
+        recommendation: 'Complete blood count review and immune evaluation'
+      });
+    }
+  }
+  
+  // Platelets
+  if (labValues.platelets) {
+    const plt = labValues.platelets.value;
+    if (plt < 50000) {
+      findings.push({
+        condition: 'Severe Thrombocytopenia',
+        severity: 'high',
+        value: plt,
+        reasoning: `Platelets ${plt}/μL - high bleeding risk`,
+        recommendation: 'Immediate hematology consultation'
+      });
+    } else if (plt < 150000) {
+      findings.push({
+        condition: 'Thrombocytopenia',
+        severity: 'medium',
+        value: plt,
+        reasoning: `Platelets ${plt}/μL are below normal`,
+        recommendation: 'Monitor for bleeding, repeat CBC'
       });
     }
   }
@@ -230,13 +514,29 @@ const applyLabRules = (labValues) => {
   // TSH rules
   if (labValues.tsh) {
     const tsh = labValues.tsh.value;
-    if (tsh > 4.5) {
+    if (tsh > 10) {
+      findings.push({
+        condition: 'Severe Hypothyroidism',
+        severity: 'high',
+        value: tsh,
+        reasoning: `TSH ${tsh} mIU/L is severely elevated`,
+        recommendation: 'Immediate thyroid treatment and endocrinology consult'
+      });
+    } else if (tsh > 4.5) {
       findings.push({
         condition: 'Hypothyroidism (Possible)',
         severity: 'medium',
         value: tsh,
         reasoning: `TSH ${tsh} mIU/L is elevated`,
-        recommendation: 'Thyroid function evaluation'
+        recommendation: 'Thyroid function evaluation (Free T3, T4)'
+      });
+    } else if (tsh < 0.1) {
+      findings.push({
+        condition: 'Severe Hyperthyroidism',
+        severity: 'high',
+        value: tsh,
+        reasoning: `TSH ${tsh} mIU/L is severely suppressed`,
+        recommendation: 'Immediate endocrinology consultation'
       });
     } else if (tsh < 0.4) {
       findings.push({
@@ -244,7 +544,95 @@ const applyLabRules = (labValues) => {
         severity: 'medium',
         value: tsh,
         reasoning: `TSH ${tsh} mIU/L is low`,
-        recommendation: 'Thyroid function evaluation'
+        recommendation: 'Thyroid function evaluation (Free T3, T4)'
+      });
+    }
+  }
+  
+  // Creatinine (Kidney function)
+  if (labValues.creatinine) {
+    const creat = labValues.creatinine.value;
+    if (creat > 5) {
+      findings.push({
+        condition: 'Severe Kidney Dysfunction',
+        severity: 'high',
+        value: creat,
+        reasoning: `Creatinine ${creat} mg/dL indicates severe kidney impairment`,
+        recommendation: 'Immediate nephrology consultation'
+      });
+    } else if (creat > 1.5) {
+      findings.push({
+        condition: 'Kidney Dysfunction',
+        severity: 'medium',
+        value: creat,
+        reasoning: `Creatinine ${creat} mg/dL is elevated`,
+        recommendation: 'Kidney function tests and nephrology consult'
+      });
+    }
+  }
+  
+  // Liver function (SGPT/ALT)
+  if (labValues.sgpt_alt) {
+    const alt = labValues.sgpt_alt.value;
+    if (alt > 200) {
+      findings.push({
+        condition: 'Severe Liver Dysfunction',
+        severity: 'high',
+        value: alt,
+        reasoning: `SGPT/ALT ${alt} U/L indicates significant liver damage`,
+        recommendation: 'Immediate hepatology consultation'
+      });
+    } else if (alt > 50) {
+      findings.push({
+        condition: 'Liver Dysfunction',
+        severity: 'medium',
+        value: alt,
+        reasoning: `SGPT/ALT ${alt} U/L is elevated`,
+        recommendation: 'Liver function panel and hepatitis screening'
+      });
+    }
+  }
+  
+  // Vitamin D
+  if (labValues.vitamin_d) {
+    const vitD = labValues.vitamin_d.value;
+    if (vitD < 10) {
+      findings.push({
+        condition: 'Severe Vitamin D Deficiency',
+        severity: 'medium',
+        value: vitD,
+        reasoning: `Vitamin D ${vitD} ng/mL is severely deficient`,
+        recommendation: 'High-dose vitamin D supplementation'
+      });
+    } else if (vitD < 20) {
+      findings.push({
+        condition: 'Vitamin D Deficiency',
+        severity: 'mild',
+        value: vitD,
+        reasoning: `Vitamin D ${vitD} ng/mL is deficient`,
+        recommendation: 'Vitamin D supplementation and sun exposure'
+      });
+    }
+  }
+  
+  // Vitamin B12
+  if (labValues.vitamin_b12) {
+    const b12 = labValues.vitamin_b12.value;
+    if (b12 < 150) {
+      findings.push({
+        condition: 'Severe Vitamin B12 Deficiency',
+        severity: 'medium',
+        value: b12,
+        reasoning: `Vitamin B12 ${b12} pg/mL is severely deficient`,
+        recommendation: 'B12 injections or high-dose supplementation'
+      });
+    } else if (b12 < 200) {
+      findings.push({
+        condition: 'Vitamin B12 Deficiency',
+        severity: 'mild',
+        value: b12,
+        reasoning: `Vitamin B12 ${b12} pg/mL is deficient`,
+        recommendation: 'B12 supplementation and dietary changes'
       });
     }
   }
@@ -286,16 +674,20 @@ export const parseMedicalText = (text) => {
   const detectedValues = extractLabValues(text);
   console.log('Detected lab values:', Object.keys(detectedValues));
   
-  // Step 4: Extract conditions
+  // Step 4: Map extracted values to reference database keys
+  const mappedValues = mapToReferenceKeys(detectedValues);
+  console.log('Mapped to reference keys:', Object.keys(mappedValues));
+  
+  // Step 5: Extract conditions
   const detectedConditions = extractConditions(text);
   console.log('Detected conditions:', detectedConditions);
   
-  // Step 5: Apply rule-based analysis
-  const ruleBasedFindings = applyLabRules(detectedValues);
+  // Step 6: Apply rule-based analysis
+  const ruleBasedFindings = applyLabRules(mappedValues);
   console.log('Rule-based findings:', ruleBasedFindings.length);
   
-  // Step 6: Create summary
-  const summary = generateSummary(detectedSymptoms, detectedValues, ruleBasedFindings);
+  // Step 7: Create summary
+  const summary = generateSummary(detectedSymptoms, mappedValues, ruleBasedFindings);
   
   console.log('========================================\n');
   
@@ -304,7 +696,7 @@ export const parseMedicalText = (text) => {
     extractedText: cleanedText.substring(0, 2000), // First 2000 chars for AI
     fullText: cleanedText,
     detectedSymptoms,
-    detectedValues,
+    detectedValues: mappedValues,  // Return mapped values
     detectedConditions,
     ruleBasedFindings,
     summary,
@@ -312,10 +704,73 @@ export const parseMedicalText = (text) => {
       originalLength: text.length,
       cleanedLength: cleanedText.length,
       symptomsFound: detectedSymptoms.length,
-      valuesFound: Object.keys(detectedValues).length,
+      valuesFound: Object.keys(mappedValues).length,
       findingsCount: ruleBasedFindings.length
     }
   };
+};
+
+/**
+ * Map extracted lab values to reference database keys
+ * Handles edge cases like "glucose" -> "fasting_glucose" or "random_glucose"
+ * @param {Object} detectedValues - Raw extracted lab values
+ * @returns {Object} - Mapped lab values with reference keys
+ */
+const mapToReferenceKeys = (detectedValues) => {
+  const mapped = {};
+  
+  Object.entries(detectedValues).forEach(([key, data]) => {
+    // Direct mapping (most common)
+    if (!mapped[key]) {
+      mapped[key] = data;
+    }
+    
+    // Smart mapping for ambiguous cases
+    if (key === 'glucose') {
+      // If only "glucose" is found, try to infer from context
+      if (!mapped.fasting_glucose && !mapped.random_glucose) {
+        // Default to fasting_glucose as it's most common in reports
+        mapped.fasting_glucose = { ...data, inferred: true, originalKey: 'glucose' };
+      }
+    }
+    
+    // Map alternative names to canonical keys
+    const mappingRules = {
+      'hb': 'hemoglobin',
+      'hgb': 'hemoglobin',
+      'tc': 'total_cholesterol',
+      'tg': 'triglycerides',
+      'plt': 'platelets',
+      'hct': 'hematocrit',
+      'pcv': 'hematocrit',
+      'fbs': 'fasting_glucose',
+      'fbg': 'fasting_glucose',
+      'rbs': 'random_glucose',
+      'rbg': 'random_glucose',
+      's. creatinine': 'creatinine',
+      'serum creatinine': 'creatinine',
+      's. urea': 'urea',
+      'blood urea': 'urea',
+      'tbil': 'bilirubin_total',
+      'dbil': 'bilirubin_direct',
+      'alp': 'alkaline_phosphatase',
+      'alk phos': 'alkaline_phosphatase',
+      'vit d': 'vitamin_d',
+      'vit b12': 'vitamin_b12',
+      'ft3': 'free_t3',
+      'ft4': 'free_t4',
+      'tlc': 'wbc',
+      'a1c': 'hba1c',
+      'hba1c': 'hba1c'
+    };
+    
+    const canonicalKey = mappingRules[key];
+    if (canonicalKey && !mapped[canonicalKey]) {
+      mapped[canonicalKey] = { ...data, mappedFrom: key };
+    }
+  });
+  
+  return mapped;
 };
 
 /**
