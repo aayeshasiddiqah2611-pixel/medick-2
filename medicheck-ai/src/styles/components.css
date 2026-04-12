@@ -1,0 +1,94 @@
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1A202C;
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+}
+
+[data-theme='dark'] .toast { background: var(--card); color: var(--text); border: 1px solid var(--card-border); }
+
+/* Loading page */
+.loading-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: var(--bg);
+}
+
+.ai-orb {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue) 0%, #7C3AED 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  animation: orbPulse 1.8s ease-in-out infinite;
+  box-shadow: 0 0 40px #2F80ED44;
+}
+
+@keyframes orbPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 30px #2F80ED44; }
+  50% { transform: scale(1.07); box-shadow: 0 0 60px #2F80ED77; }
+}
+
+.ai-loading-msg {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+  min-height: 28px;
+  text-align: center;
+}
+
+.loading-dots { display: flex; gap: 8px; }
+
+.loading-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+
+.loading-dot:nth-child(2) { animation-delay: 0.15s; }
+.loading-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.loading-sub {
+  font-size: 13px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* Skeleton */
+.skeleton {
+  background: linear-gradient(90deg, var(--card-border) 25%, var(--bg-2) 50%, var(--card-border) 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.5s infinite;
+  border-radius: 6px;
+}
+
+@keyframes skeleton {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

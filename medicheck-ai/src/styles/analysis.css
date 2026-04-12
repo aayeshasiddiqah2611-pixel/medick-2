@@ -1,0 +1,299 @@
+.analysis-page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding-bottom: 60px;
+}
+
+.analysis-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s;
+}
+
+.section-card:hover { box-shadow: var(--shadow-md); }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 14px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* Alert bar */
+.alert-bar {
+  background: #FFF5F5;
+  border: 1px solid #FEB2B2;
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #C53030;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-theme='dark'] .alert-bar { background: #3B1111; border-color: #9B2C2C; color: #FC8181; }
+
+/* AI summary */
+.ai-summary-card {
+  background: linear-gradient(135deg, #EBF4FF 0%, #E0F2FE 100%);
+  border: 1px solid #BFDBFE;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+[data-theme='dark'] .ai-summary-card { background: linear-gradient(135deg, #0F2D4A, #0C1F35); border-color: #1E4D7B; }
+
+.ai-summary-card .section-label { color: #1565C0; }
+[data-theme='dark'] .ai-summary-card .section-label { color: #90CAF9; }
+
+.ai-summary-text { font-size: 14px; line-height: 1.8; color: var(--text); }
+
+/* Test analyzer */
+.test-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--card-border); }
+.test-row:last-child { border: none; }
+.test-name { flex: 1; font-size: 14px; color: var(--text); }
+
+.test-bar-wrap { width: 90px; height: 5px; background: var(--bg-2); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.test-bar { height: 100%; border-radius: 3px; animation: barFill 1s ease forwards; }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tag-green { background: var(--green-light); color: #276749; }
+.tag-yellow { background: #FEFCBF; color: #7B6C00; }
+.tag-red { background: #FED7D7; color: #9B2C2C; }
+
+[data-theme='dark'] .tag-green { background: #1C4532; color: #9AE6B4; }
+[data-theme='dark'] .tag-yellow { background: #322E00; color: #F6E05E; }
+[data-theme='dark'] .tag-red { background: #3B1111; color: #FC8181; }
+
+/* Bill analyzer */
+.overcharge-badge {
+  font-size: 13px;
+  color: var(--risk-r);
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bill-row { padding: 9px 0; border-bottom: 1px solid var(--card-border); cursor: pointer; transition: var(--transition); }
+.bill-row:last-of-type { border: none; }
+.bill-row-header { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.bill-name { flex: 1; color: var(--text); }
+.bill-amount { font-weight: 600; color: var(--text); }
+.bill-flag { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.flag-ok { background: var(--green-light); color: #276749; }
+.flag-dup { background: #FED7D7; color: #9B2C2C; }
+[data-theme='dark'] .flag-ok { background: #1C4532; color: #9AE6B4; }
+[data-theme='dark'] .flag-dup { background: #3B1111; color: #FC8181; }
+
+.bill-detail {
+  font-size: 12px;
+  color: var(--text-3);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* Risk score */
+.risk-card-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.risk-circle-wrap {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.risk-circle-wrap svg { transform: rotate(-90deg); }
+
+.risk-score-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.risk-score-num {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.risk-score-denom {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.risk-bars { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+
+.risk-bar-row { display: flex; flex-direction: column; gap: 4px; }
+.risk-bar-header { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+.risk-bar-header span:last-child { font-weight: 600; }
+
+.mini-bar-wrap { height: 5px; background: var(--bg-2); border-radius: 3px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 3px; animation: barFill 1s ease forwards; }
+
+/* Cost comparison */
+.cost-item { margin-bottom: 14px; }
+.cost-item-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cost-item-name { font-size: 13px; font-weight: 500; color: var(--text); }
+
+.savings-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--green-light);
+  color: #276749;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .savings-badge { background: #1C4532; color: #9AE6B4; }
+
+.comp-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.comp-bar-label { width: 56px; font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+
+.comp-bar {
+  height: 18px;
+  border-radius: 4px;
+  min-width: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.comp-bar span { font-size: 11px; color: #fff; font-weight: 600; white-space: nowrap; }
+
+/* Insurance */
+.insurance-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+  border: 1px solid var(--card-border);
+  transition: var(--transition);
+}
+
+.insurance-card:hover { border-color: var(--blue); box-shadow: var(--shadow-sm); }
+
+.ins-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  flex-shrink: 0;
+}
+
+.ins-info { flex: 1; }
+.ins-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.ins-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+.ins-cov-bar { height: 4px; background: var(--bg-2); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.ins-cov-fill { height: 100%; background: var(--green); border-radius: 2px; animation: barFill 1s ease forwards; }
+
+/* ELI10 */
+.eli10-card {
+  background: linear-gradient(135deg, #FFF7E6, #FEF3C7);
+  border: 1px solid #FCD34D;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+[data-theme='dark'] .eli10-card { background: linear-gradient(135deg, #2D1A00, #1E1200); border-color: #B45309; }
+
+.eli10-card:hover { box-shadow: var(--shadow-sm); }
+
+.eli10-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eli10-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+.eli10-arrow { font-size: 14px; color: var(--text-3); transition: transform 0.3s; }
+.eli10-arrow.open { transform: rotate(180deg); }
+
+.eli10-body { font-size: 14px; line-height: 1.7; color: var(--text-2); margin-top: 12px; }
+
+/* Prescription */
+.rx-section { margin-top: 16px; }
+.rx-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--card-border); font-size: 13px; }
+.rx-row:last-child { border: none; }
+.rx-label { color: var(--text-3); }
+.rx-value { color: var(--text); font-weight: 500; }
+
+/* Nav actions */
+.btn-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--card-border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-outline-sm:hover { background: var(--bg-2); border-color: var(--text-3); }
