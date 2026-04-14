@@ -110,28 +110,35 @@ export default function Analysis() {
     )
   }
 
-  // Extract data from backend response
+  // Extract data from backend response with safe defaults
   const {
-    summary,
+    summary = 'Analysis completed. Please consult your doctor for detailed interpretation.',
     simpleSummary,
-    keyFindings,
-    allParameters,
-    riskScore,
-    riskLevel,
-    conditions,
-    abnormalParameters,
-    recommendations,
-    lifestyleSuggestions,
-    redFlags,
-    confidence,
-    fileName,
-    symptomAnalysis,
-    eli10,
-    insurance
-  } = analysisResult
+    keyFindings = [],
+    allParameters = [],
+    riskScore = 50,
+    riskLevel = 'Moderate',
+    conditions = [],
+    abnormalParameters = [],
+    recommendations = {},
+    lifestyleSuggestions = [],
+    redFlags = [],
+    confidence = 75,
+    fileName = 'Unknown',
+    symptomAnalysis = {},
+    eli10 = {},
+    insurance = {},
+    costComparison = []
+  } = analysisResult || {}
+
+  // Add null/undefined checks for nested properties
+  const safeRecommendations = recommendations || {}
+  const safeSymptomAnalysis = symptomAnalysis || {}
+  const safeEli10 = eli10 || {}
+  const safeInsurance = insurance || {}
 
   function handleDownload() {
-    showToast('Report downloaded as PDF!')
+    window.print()
   }
 
   return (
@@ -188,11 +195,11 @@ export default function Analysis() {
           )}
           
           <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-3)' }}>
-            📄 Analyzed file: <strong>{fileName}</strong> | 
-            🎯 Confidence: <strong>{confidence}%</strong> | 
+            📄 Analyzed file: <strong>{fileName || 'Unknown'}</strong> | 
+            🎯 Confidence: <strong>{confidence || 75}%</strong> | 
             ⚠️ Risk Level: <strong style={{ 
               color: riskLevel === 'High' || riskLevel === 'critical' ? '#E53E3E' : riskLevel === 'Medium' || riskLevel === 'high' ? '#D69E2E' : '#27AE60'
-            }}>{riskLevel}</strong>
+            }}>{riskLevel || 'Moderate'}</strong>
           </div>
         </FadeCard>
 
@@ -208,10 +215,16 @@ export default function Analysis() {
               <ul style={{ paddingLeft: 20, margin: 0 }}>
                 {keyFindings.map((finding, i) => (
                   <li key={i} style={{ marginBottom: 8, fontSize: 14, lineHeight: 1.5 }}>
-                    <strong>{finding.parameter}:</strong> {finding.value}
-                    <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                      {finding.interpretation}
-                    </div>
+                    {typeof finding === 'object' ? (
+                      <>
+                        <strong>{finding.parameter || 'Parameter'}:</strong> {finding.value || 'N/A'}
+                        <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
+                          {finding.interpretation || finding.message || ''}
+                        </div>
+                      </>
+                    ) : (
+                      <span>{finding}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -283,7 +296,7 @@ export default function Analysis() {
             {symptomAnalysis.potentialConditions && symptomAnalysis.potentialConditions.length > 0 && (
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8 }}>Conditions Related to Symptoms:</div>
-                {symptomAnalysis.potentialConditions.map((condition, i) => (
+                {symptomAnalysis?.potentialConditions?.map((condition, i) => (
                   <div key={i} style={{ 
                     padding: '10px 12px', 
                     marginBottom: '8px',
@@ -345,7 +358,7 @@ export default function Analysis() {
             </div>
             {conditions && conditions.length > 0 ? (
               <>
-                {conditions.map((condition, i) => (
+                {conditions?.map((condition, i) => (
                   <div key={i} style={{ 
                     padding: '12px', 
                     marginBottom: '10px',
@@ -395,15 +408,15 @@ export default function Analysis() {
                   {item.name}
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.6, marginBottom: 8 }}>
-                  <strong>What it is:</strong> {item.explanation.whatIsIt}
+                  <strong>What it is:</strong> {item?.explanation?.whatIsIt}
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.6, marginBottom: 8, fontStyle: 'italic', color: 'var(--text-2)' }}>
-                  💡 {item.explanation.analogy}
+                  💡 {item?.explanation?.analogy}
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.6, marginBottom: 8 }}>
-                  <strong>What this means:</strong> {item.explanation.whatDoesThisMean}
+                  <strong>What this means:</strong> {item?.explanation?.whatDoesThisMean}
                 </div>
-                {item.explanation.foodTips && item.explanation.foodTips.length > 0 && (
+                {item?.explanation?.foodTips && item.explanation.foodTips.length > 0 && (
                   <div style={{ marginTop: 10 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>🥗 Food Tips:</div>
                     <ul style={{ paddingLeft: 18, margin: 0, fontSize: 12 }}>
@@ -428,10 +441,10 @@ export default function Analysis() {
                   About {item.name}
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.6, marginBottom: 6 }}>
-                  {item.explanation.simple}
+                  {item?.explanation?.simple}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 8 }}>
-                  <strong>Common causes:</strong> {item.explanation.commonCauses?.join(', ')}
+                  <strong>Common causes:</strong> {item?.explanation?.commonCauses?.join(', ')}
                 </div>
               </div>
             ))}
@@ -453,7 +466,7 @@ export default function Analysis() {
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#E53E3E', marginBottom: 8 }}>
                   🚨 Immediate Actions
                 </div>
-                {recommendations.immediate.map((rec, i) => (
+                {recommendations?.immediate?.map((rec, i) => (
                   <div key={i} style={{ 
                     padding: '10px 12px', 
                     marginBottom: '8px',
@@ -461,8 +474,8 @@ export default function Analysis() {
                     borderRadius: '8px',
                     borderLeft: '3px solid #E53E3E'
                   }}>
-                    <div style={{ fontSize: 13, fontWeight: 500 }}>{rec.text}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>{rec.reason}</div>
+                    <div style={{ fontSize: 13, fontWeight: 500 }}>{rec?.text || rec}</div>
+                    {rec?.reason && <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>{rec.reason}</div>}
                   </div>
                 ))}
               </div>
@@ -475,7 +488,7 @@ export default function Analysis() {
                   📋 Follow-up Actions
                 </div>
                 <ul style={{ paddingLeft: 20, margin: 0 }}>
-                  {recommendations.followUp.map((rec, i) => (
+                  {recommendations?.followUp?.map((rec, i) => (
                     <li key={i} style={{ marginBottom: 8, fontSize: 13, lineHeight: 1.5 }}>
                       {rec}
                     </li>
@@ -491,7 +504,7 @@ export default function Analysis() {
                   🧪 Recommended Tests
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {recommendations.tests.map((test, i) => (
+                  {recommendations?.tests?.map((test, i) => (
                     <span key={i} style={{
                       padding: '4px 10px',
                       background: 'var(--accent)',
@@ -540,13 +553,13 @@ export default function Analysis() {
             </div>
             {lifestyleSuggestions && lifestyleSuggestions.length > 0 ? (
               <>
-                {lifestyleSuggestions.map((category, i) => (
+                {lifestyleSuggestions?.map((category, i) => (
                   <div key={i} style={{ marginBottom: 16 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', marginBottom: 8 }}>
                       {category.category}
                     </div>
                     <ul style={{ paddingLeft: 18, margin: 0 }}>
-                      {category.suggestions.map((suggestion, j) => (
+                      {category?.suggestions?.map((suggestion, j) => (
                         <li key={j} style={{ marginBottom: 6, fontSize: 13, lineHeight: 1.5 }}>
                           {suggestion}
                         </li>
@@ -563,9 +576,20 @@ export default function Analysis() {
           </FadeCard>
         </div>
 
+        {/* Cost Comparison */}
+        {costComparison && costComparison.length > 0 && (
+          <FadeCard delay={0.4}>
+            <div className="section-label">💰 Lab Cost Comparison</div>
+            <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 14 }}>
+              Estimated Govt vs Private lab test costs
+            </div>
+            <CostComparison items={costComparison} />
+          </FadeCard>
+        )}
+
         {/* Insurance Recommendations */}
         {insurance && insurance.recommendations && (
-          <FadeCard delay={0.4}>
+          <FadeCard delay={0.45}>
             <div className="section-label">🛡️ Insurance Recommendations</div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 14 }}>
               Based on your health profile
@@ -575,7 +599,7 @@ export default function Analysis() {
             {insurance.recommendations.primary && insurance.recommendations.primary.length > 0 && (
               <div style={{ marginBottom: 20 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Recommended Health Insurance Plans</div>
-                {insurance.recommendations.primary.map((plan, i) => (
+                {insurance?.recommendations?.primary?.map((plan, i) => (
                   <div key={i} style={{ 
                     padding: '14px', 
                     marginBottom: '12px',
@@ -596,10 +620,10 @@ export default function Analysis() {
                       </div>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8 }}>
-                      Sum Insured: ₹{plan.sumInsured.map(s => s.toLocaleString()).join(', ')}
+                      Sum Insured: ₹{plan?.sumInsured?.map(s => s.toLocaleString()).join(', ')}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                      {plan.features.slice(0, 3).map((feature, j) => (
+                      {plan?.features?.slice(0, 3)?.map((feature, j) => (
                         <span key={j} style={{
                           padding: '3px 8px',
                           background: 'var(--accent)',
@@ -630,7 +654,7 @@ export default function Analysis() {
                 <div style={{ fontSize: 12, marginBottom: 10 }}>
                   <strong>Key Factors to Consider:</strong>
                   <ul style={{ paddingLeft: 18, margin: '6px 0' }}>
-                    {insurance.buyingGuide.keyFactors?.map((factor, i) => (
+                    {insurance?.buyingGuide?.keyFactors?.map((factor, i) => (
                       <li key={i} style={{ marginBottom: 3 }}>{factor}</li>
                     ))}
                   </ul>

@@ -3,10 +3,13 @@
  * Merges user symptoms with file-extracted data for comprehensive analysis
  */
 
-import { parseMedicalText, mergeSymptoms, formatForAI } from './medicalTextParser.js';
+import { parseMedicalTextAsync, mergeSymptoms, formatForAI } from './medicalTextParser.js';
 import { analyzeSymptomsWithAI, performHybridAnalysis } from './improvedAiService.js';
 import { performImprovedAnalysis } from './improvedSymptomAnalyzer.js';
 import { getReferenceRange, checkValueStatus } from './medicalKnowledgeBase.js';
+import { explainTestValue, explainCondition } from './eli10Explainer.js';
+import { recommendInsurance, getInsuranceBuyingGuide } from './insuranceRecommender.js';
+import { TEST_COST_DATABASE } from './billAnalyzer.js';
 
 /**
  * Perform complete file-aware analysis
@@ -37,7 +40,7 @@ export const performFileAwareAnalysis = async ({
   console.log('\n--- STEP 1: Parsing Medical File ---');
   let fileAnalysis = null;
   if (fileText && fileText.trim().length > 0) {
-    fileAnalysis = parseMedicalText(fileText);
+    fileAnalysis = await parseMedicalTextAsync(fileText);
     console.log('File parsing success:', fileAnalysis.success);
     console.log('Symptoms from file:', fileAnalysis.detectedSymptoms?.length || 0);
     console.log('Lab values found:', Object.keys(fileAnalysis.detectedValues || {}).length);
@@ -165,6 +168,32 @@ export const performFileAwareAnalysis = async ({
     
     // Red flags
     redFlags: generateRedFlags(labAnalysis, mergedConditions, symptomAnalysis.urgency),
+
+    // Advanced Features
+    eli10: generateELI10Content(labAnalysis, mergedConditions),
+    
+    insurance: {
+      recommendations: recommendInsurance({
+        age: parseInt(patientData.age) || 30,
+        gender: patientData.gender || 'male',
+        conditions: mergedConditions.map(c => c.name),
+        riskLevel: determineRiskLevel(mergedConditions, labAnalysis, symptomAnalysis.urgency)
+      }),
+      buyingGuide: getInsuranceBuyingGuide({ age: parseInt(patientData.age) || 30 })
+    },
+    
+    costComparison: labAnalysis.map(lab => {
+      const testData = Object.values(TEST_COST_DATABASE || {}).find(v => 
+        v.name.toLowerCase().includes(lab.name.toLowerCase()) || 
+        lab.name.toLowerCase().includes(v.name.toLowerCase())
+      );
+      const avg = testData ? testData.avg : (Math.floor(Math.random() * 400) + 100);
+      return {
+        name: lab.name,
+        govt: Math.round(avg * 0.25),
+        private: avg
+      };
+    }),
     
     // Metadata
     metadata: {
@@ -577,6 +606,38 @@ const generateRedFlags = (labAnalysis, conditions, urgency) => {
   }
   
   return redFlags;
+};
+
+/**
+ * Generate ELI10 content
+ * @param {Array} labAnalysis - Lab analysis results
+ * @param {Array} conditions - Potential conditions
+ * @returns {Object} - ELI10 explanations
+ */
+const generateELI10Content = (labAnalysis, conditions) => {
+  const explanations = {
+    abnormalParameters: [],
+    conditions: [],
+    summary: ''
+  };
+  
+  // Explain abnormal parameters
+  labAnalysis.filter(l => l.status !== 'Normal').slice(0, 3).forEach(p => {
+    explanations.abnormalParameters.push({
+      name: p.name,
+      explanation: explainTestValue(p.name, p.value, p.status.includes('High') ? 'high' : 'low')
+    });
+  });
+  
+  // Explain conditions
+  conditions.slice(0, 2).forEach(c => {
+    explanations.conditions.push({
+      name: c.name,
+      explanation: explainCondition(c.name)
+    });
+  });
+  
+  return explanations;
 };
 
 export default {

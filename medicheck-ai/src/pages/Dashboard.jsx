@@ -78,36 +78,17 @@ export default function Dashboard() {
       return
     }
 
-    setIsAnalyzing(true)
-    showToast('Uploading and analyzing... This may take a moment.')
-
-    try {
-      // Upload the first file for analysis
-      const result = await uploadReport(files[0], {
-        name,
-        age,
-        gender,
-        symptoms: selectedSymptoms
-      })
-
-      if (result.success) {
-        setPatientData({
-          name, age, gender,
-          symptoms: selectedSymptoms,
-          files,
-          analysisResult: result.data,
-          isAnalyzing: false
-        })
-        showToast('Analysis complete!')
-        navigate('/analysis')
-      } else {
-        throw new Error(result.message || 'Analysis failed')
-      }
-    } catch (error) {
-      console.error('Analysis error:', error)
-      showToast(error.message || 'Analysis failed. Please try again.')
-      setIsAnalyzing(false)
-    }
+    setPatientData(prev => ({
+      ...prev,
+      name,
+      age,
+      gender,
+      symptoms: selectedSymptoms,
+      files,
+      isAnalyzing: true
+    }))
+    
+    navigate('/loading')
   }
 
   return (

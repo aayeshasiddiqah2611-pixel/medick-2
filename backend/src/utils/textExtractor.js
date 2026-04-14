@@ -7,6 +7,7 @@ import fs from 'fs/promises';
 import pdfParse from 'pdf-parse';
 import Tesseract from 'tesseract.js';
 import path from 'path';
+import { extractTextFromImageWithVision } from './llmExtractor.js';
 
 /**
  * Extract text from plain text file
@@ -122,10 +123,23 @@ export const cleanOCRErrors = (text) => {
  */
 export const extractFromImage = async (filePath) => {
   try {
-    console.log('🖼️ Starting OCR on image...');
+    console.log('🖼️ Starting image text extraction...');
     
     // Validate file exists
     await fs.access(filePath);
+
+    // Try Gemini Vision API first if key exists
+    if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your_gemini_api_key_here') {
+      try {
+        const visionText = await extractTextFromImageWithVision(filePath);
+        if (visionText && visionText.length > 10) {
+          console.log(`📄 Vision text extracted: ${visionText.length} characters`);
+          return visionText;
+        }
+      } catch (visionError) {
+        console.warn('⚠️ Vision API extraction failed, falling back to Tesseract:', visionError.message);
+      }
+    }
     
     // Perform OCR using Tesseract.js with better config
     const result = await Tesseract.recognize(

@@ -1,23 +1,18 @@
-/**
- * Improved AI Service
- * Enhanced medical analysis with better prompts, validation, and safety
- */
-
-import OpenAI from 'openai';
+import { GoogleGenAI } from '@google/genai';
 import { normalizeSymptoms, performImprovedAnalysis } from './improvedSymptomAnalyzer.js';
 
-// Lazy initialization of OpenAI client
-let openai = null;
+// Lazy initialization of Gemini client
+let aiClient = null;
 
-const getOpenAIClient = () => {
-  if (!openai) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey || apiKey === 'your_openai_api_key_here') {
-      throw new Error('OpenAI API key is not configured');
+const getGeminiClient = () => {
+  if (!aiClient) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+      throw new Error('GEMINI_API_KEY is not configured');
     }
-    openai = new OpenAI({ apiKey });
+    aiClient = new GoogleGenAI({ apiKey });
   }
-  return openai;
+  return aiClient;
 };
 
 /**
@@ -163,8 +158,8 @@ export const analyzeSymptomsWithAI = async (symptoms, patientData = {}) => {
   
   try {
     // Validate API key
-    if (!process.env.OPENAI_API_KEY) {
-      throw new Error('OpenAI API key not configured');
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY not configured');
     }
     
     // Validate input
@@ -176,7 +171,7 @@ export const analyzeSymptomsWithAI = async (symptoms, patientData = {}) => {
       };
     }
     
-    const client = getOpenAIClient();
+    const ai = getGeminiClient();
     
     // Build patient context
     const patientContext = [];
@@ -191,20 +186,19 @@ Symptoms: ${symptoms.join(', ')}
 
 Please analyze these symptoms and provide possible conditions.`;
 
-    console.log('🤖 Calling OpenAI API...');
+    console.log('🤖 Calling Gemini API...');
     
-    const response = await client.chat.completions.create({
-      model: 'gpt-4o',
-      messages: [
-        { role: 'system', content: IMPROVED_MEDICAL_PROMPT },
-        { role: 'user', content: prompt }
-      ],
-      temperature: 0.2, // Low but not zero for some flexibility
-      max_tokens: 1500,
-      response_format: { type: 'json_object' }
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        systemInstruction: IMPROVED_MEDICAL_PROMPT,
+        responseMimeType: 'application/json',
+        temperature: 0.2
+      }
     });
     
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     
     if (!content) {
       throw new Error('Empty response from AI');

@@ -91,23 +91,23 @@ const reportSchema = new mongoose.Schema({
   // Abnormal parameters detected
   abnormalParameters: [abnormalParameterSchema],
 
-  // Medical recommendations
-  recommendations: [{
-    type: String,
-    trim: true
-  }],
+  // Medical recommendations (immediate, lifestyle, followUp)
+  recommendations: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
 
   // Lifestyle improvement suggestions
-  lifestyleSuggestions: [{
-    type: String,
-    trim: true
-  }],
+  lifestyleSuggestions: {
+    type: mongoose.Schema.Types.Mixed,
+    default: []
+  },
 
   // Critical warning signs requiring immediate attention
-  redFlags: [{
-    type: String,
-    trim: true
-  }],
+  redFlags: {
+    type: mongoose.Schema.Types.Mixed,
+    default: []
+  },
 
   // AI confidence level in the analysis (0-100)
   confidence: {
@@ -124,6 +124,37 @@ const reportSchema = new mongoose.Schema({
     trim: true
   },
 
+  // All parsed parameters
+  allParameters: {
+    type: mongoose.Schema.Types.Mixed,
+    default: []
+  },
+
+  symptomAnalysis: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+
+  fileAnalysis: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+
+  eli10: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null
+  },
+
+  insurance: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null
+  },
+  
+  costComparison: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null
+  },
+
   // Timestamp of when the report was analyzed
   createdAt: {
     type: Date,
@@ -133,6 +164,7 @@ const reportSchema = new mongoose.Schema({
 }, {
   // Enable timestamps for tracking
   timestamps: true,
+  strict: false,
   
   // Transform output to remove sensitive fields
   toJSON: {

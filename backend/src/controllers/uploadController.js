@@ -141,7 +141,7 @@ export const uploadAndAnalyze = async (req, res) => {
       
       // Enhance with AI if available (optional)
       try {
-        if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'your_openai_api_key_here') {
+        if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your_gemini_api_key_here') {
           console.log('🤖 Attempting AI enhancement...');
           const aiAnalysis = await analyzeMedicalReport(extractedText, fileName);
           if (aiAnalysis && aiAnalysis.summary) {
@@ -180,22 +180,35 @@ export const uploadAndAnalyze = async (req, res) => {
       if (process.env.MONGO_URI) {
         console.log('💾 Saving to database...');
         
+        // Normalize risk level
+        const normalizeRiskLevel = (level) => {
+          if (!level) return 'Moderate';
+          const levelStr = String(level).toLowerCase();
+          if (levelStr.includes('critical') || levelStr.includes('high')) return 'High';
+          if (levelStr.includes('medium') || levelStr.includes('moderate')) return 'Moderate';
+          if (levelStr.includes('low')) return 'Low';
+          return 'Moderate';
+        };
+
         const reportData = {
-          summary: analysis.summary,
-          simpleSummary: analysis.simpleSummary,
+          summary: analysis.summary || 'Analysis completed',
+          simpleSummary: analysis.simpleSummary || analysis.summary || 'Report analyzed',
           keyFindings: analysis.keyFindings,
           allParameters: analysis.labAnalysis?.parameters || [],
-          riskScore: analysis.riskScore,
-          riskLevel: analysis.riskLevel,
+          riskScore: Math.min(100, Math.max(0, analysis.riskScore || 50)),
+          riskLevel: normalizeRiskLevel(analysis.riskLevel),
           conditions: analysis.symptomAnalysis?.potentialConditions || [],
-          abnormalParameters: analysis.labAnalysis?.parameters?.filter(p => p.status !== 'Normal') || [],
+          abnormalParameters: analysis.labAnalysis?.parameters?.filter(p => p.status && p.status !== 'Normal') || [],
           recommendations: analysis.recommendations,
-          lifestyleSuggestions: analysis.recommendations?.lifestyle || [],
+          lifestyleSuggestions: analysis.recommendations?.lifestyle || ['Consult healthcare provider for personalized advice'],
           redFlags: analysis.redFlags,
-          confidence: analysis.confidence,
+          confidence: Math.min(100, Math.max(0, analysis.confidence || 50)),
           fileName: fileName,
           fileAnalysis: analysis.fileAnalysis,
           symptomAnalysis: analysis.symptomAnalysis,
+          eli10: analysis.eli10,
+          insurance: analysis.insurance,
+          costComparison: analysis.costComparison,
           metadata: analysis.metadata
         };
 
@@ -208,6 +221,7 @@ export const uploadAndAnalyze = async (req, res) => {
       }
     } catch (dbError) {
       console.error('⚠️  Database save failed:', dbError.message);
+      console.error('Validation errors:', dbError.errors ? Object.keys(dbError.errors) : 'Unknown');
       reportId = 'temp-' + Date.now();
     }
 
@@ -232,6 +246,9 @@ export const uploadAndAnalyze = async (req, res) => {
       fileName: fileName,
       fileAnalysis: analysis.fileAnalysis,
       symptomAnalysis: analysis.symptomAnalysis,
+      eli10: analysis.eli10,
+      insurance: analysis.insurance,
+      costComparison: analysis.costComparison,
       metadata: analysis.metadata,
       createdAt: new Date()
     };
@@ -258,6 +275,9 @@ export const uploadAndAnalyze = async (req, res) => {
         confidence: responseData.confidence,
         fileAnalysis: responseData.fileAnalysis,
         symptomAnalysis: responseData.symptomAnalysis,
+        eli10: responseData.eli10,
+        insurance: responseData.insurance,
+        costComparison: responseData.costComparison,
         metadata: responseData.metadata,
         createdAt: responseData.createdAt,
         isFallback: isFallback,

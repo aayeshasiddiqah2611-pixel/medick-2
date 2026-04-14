@@ -297,3 +297,31 @@
 }
 
 .btn-outline-sm:hover { background: var(--bg-2); border-color: var(--text-3); }
+
+/* Print styles for PDF Download */
+@media print {
+  /* Hide Navbar and Nav buttons */
+  .navbar, .btn-outline-sm, .wizard-nav, .analyze-btn {
+    display: none !important;
+  }
+  
+  /* Ensure backgrounds and borders print correctly */
+  body, .analysis-page {
+    background: white !important;
+    color: black !important;
+  }
+  
+  .section-card {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    margin-bottom: 20px;
+    background: #fff !important;
+  }
+  
+  /* Expand everything or ensure it's visible */
+  .analysis-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}

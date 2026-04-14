@@ -1,23 +1,18 @@
-/**
- * AI Service
- * Handles communication with OpenAI API for medical report analysis
- */
+import { GoogleGenAI } from '@google/genai';
 
-import OpenAI from 'openai';
-
-// Lazy initialization of OpenAI client
+// Lazy initialization of Gemini client
 // This ensures environment variables are loaded before client creation
-let openai = null;
+let aiClient = null;
 
-const getOpenAIClient = () => {
-  if (!openai) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey || apiKey === 'your_openai_api_key_here') {
-      throw new Error('OpenAI API key is not configured. Please set OPENAI_API_KEY in your .env file');
+const getGeminiClient = () => {
+  if (!aiClient) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+      throw new Error('GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your .env file');
     }
-    openai = new OpenAI({ apiKey });
+    aiClient = new GoogleGenAI({ apiKey });
   }
-  return openai;
+  return aiClient;
 };
 
 /**
@@ -88,16 +83,16 @@ IMPORTANT:
 - When lab values are available, your confidence should be higher (60-85)`;
 
 /**
- * Analyze medical report text using OpenAI
+ * Analyze medical report text using Gemini
  * @param {string} text - Extracted text from medical report
  * @param {string} fileName - Original filename for context
  * @returns {Promise<object>} - Structured analysis result
  */
 export const analyzeMedicalReport = async (text, fileName) => {
   try {
-    // Validate OpenAI API key
-    if (!process.env.OPENAI_API_KEY) {
-      throw new Error('OpenAI API key is not configured');
+    // Validate API key
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
     // Validate input text
@@ -105,41 +100,34 @@ export const analyzeMedicalReport = async (text, fileName) => {
       throw new Error('Insufficient text provided for analysis');
     }
 
-    // Truncate text if too long (OpenAI has token limits)
-    const maxLength = 8000; // Conservative limit
+    // Truncate text if too long
+    const maxLength = 25000; // Gemini has much larger context limits than basic GPT-4 configs
     const truncatedText = text.length > maxLength 
       ? text.substring(0, maxLength) + '\n\n[Report truncated due to length...]'
       : text;
 
-    console.log(`🤖 Sending report to OpenAI for analysis: ${fileName}`);
+    console.log(`🤖 Sending report to Gemini for analysis: ${fileName}`);
     console.log(`📝 Text length: ${text.length} characters`);
 
-    // Get OpenAI client (lazy initialization)
-    const client = getOpenAIClient();
+    // Get Gemini client (lazy initialization)
+    const ai = getGeminiClient();
 
-    // Call OpenAI API
-    const response = await client.chat.completions.create({
-      model: 'gpt-4o', // Use latest GPT-4o model for best accuracy
-      messages: [
-        {
-          role: 'system',
-          content: MEDICAL_ANALYSIS_PROMPT
-        },
-        {
-          role: 'user',
-          content: `Please analyze this medical report:\n\nFile: ${fileName}\n\n${truncatedText}`
-        }
-      ],
-      temperature: 0.1, // Very low temperature for consistent, factual output
-      max_tokens: 2000,
-      response_format: { type: 'json_object' } // Enforce JSON output
+    // Call Gemini API
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: `Please analyze this medical report:\n\nFile: ${fileName}\n\n${truncatedText}`,
+      config: {
+        systemInstruction: MEDICAL_ANALYSIS_PROMPT,
+        responseMimeType: 'application/json',
+        temperature: 0.1
+      }
     });
 
     // Extract and parse response
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     
     if (!content) {
-      throw new Error('OpenAI returned empty response');
+      throw new Error('Gemini returned empty response');
     }
 
     // Parse JSON response
@@ -163,13 +151,8 @@ export const analyzeMedicalReport = async (text, fileName) => {
   } catch (error) {
     console.error('AI Analysis error:', error.message);
     
-    // Handle specific OpenAI errors
-    if (error.status === 401) {
-      throw new Error('Invalid OpenAI API key');
-    } else if (error.status === 429) {
-      throw new Error('OpenAI rate limit exceeded. Please try again later.');
-    } else if (error.status === 500) {
-      throw new Error('OpenAI service error. Please try again later.');
+    if (error.message.includes('429')) {
+      throw new Error('Gemini rate limit exceeded. Please try again later.');
     }
     
     throw new Error(`AI analysis failed: ${error.message}`);

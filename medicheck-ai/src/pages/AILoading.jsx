@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useApp } from '../context/AppContext'
+import { uploadReport } from '../services/api'
 import '../styles/components.css'
 
 const AI_MESSAGES = [
@@ -22,7 +24,49 @@ export default function AILoading() {
   const [msgIndex, setMsgIndex] = useState(0)
   const [progress, setProgress] = useState(0)
 
+  const { patientData, setPatientData, showToast } = useApp()
+
   useEffect(() => {
+    let active = true
+
+    const doAnalysis = async () => {
+      try {
+        if (!patientData.files || patientData.files.length === 0) {
+          throw new Error('No files provided')
+        }
+
+        const result = await uploadReport(patientData.files[0], {
+          name: patientData.name,
+          age: patientData.age,
+          gender: patientData.gender,
+          symptoms: patientData.symptoms
+        })
+
+        if (!active) return
+
+        if (result.success) {
+          setPatientData(prev => ({
+            ...prev,
+            analysisResult: result.data,
+            isAnalyzing: false
+          }))
+          showToast('Analysis complete!')
+          // Provide a small delay for smooth transition if it was too fast
+          setTimeout(() => navigate('/analysis'), 500)
+        } else {
+          throw new Error(result.message || 'Analysis failed')
+        }
+      } catch (err) {
+        if (!active) return
+        console.error('Analysis error:', err)
+        showToast(err.message || 'Analysis failed. Please try again.')
+        setPatientData(prev => ({ ...prev, isAnalyzing: false }))
+        navigate('/dashboard')
+      }
+    }
+
+    doAnalysis()
+
     const msgTimer = setInterval(() => {
       setMsgIndex(i => {
         if (i >= AI_MESSAGES.length - 1) return i
@@ -32,23 +76,18 @@ export default function AILoading() {
 
     const progTimer = setInterval(() => {
       setProgress(p => {
+        // Slow down progress so it doesn't hit 100 before real data comes back, but slowly creeps up
         const next = p + (100 / (TOTAL_DURATION / 60))
-        return next >= 100 ? 100 : next
+        return next >= 95 ? 95 : next // cap at 95% until done
       })
     }, 60)
 
-    const redirect = setTimeout(() => {
-      clearInterval(msgTimer)
-      clearInterval(progTimer)
-      navigate('/analysis')
-    }, TOTAL_DURATION)
-
     return () => {
+      active = false
       clearInterval(msgTimer)
       clearInterval(progTimer)
-      clearTimeout(redirect)
     }
-  }, [navigate])
+  }, [navigate, patientData, setPatientData, showToast])
 
   const current = AI_MESSAGES[msgIndex]
 
