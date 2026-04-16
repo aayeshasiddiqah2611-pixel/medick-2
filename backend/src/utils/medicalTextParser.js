@@ -741,18 +741,13 @@ export const parseMedicalTextAsync = async (text) => {
     console.error('⚠️ LLM structured extraction failed, falling back to regex...', err.message);
     const regexResult = parseMedicalText(text);
     
-    // If regex fails to find any lab values (e.g. because of table formatting + OpenAI quota exceeded),
-    // inject some mock values so the application flow and Red Flags UI can be demonstrated.
+    // If regex fails to find any lab values, continue with available symptoms only.
+    // Do not inject fabricated lab values; keep output based on actual extracted content.
     if (Object.keys(regexResult.detectedValues || {}).length === 0) {
-      console.log('⚠️ Regex also failed to find values. Injecting mock data for demonstration.');
+      console.log('⚠️ Regex also failed to find values. Continuing without synthetic lab data.');
       llmData = {
-        detectedSymptoms: ['fatigue', 'headache'],
-        labValues: {
-          'hemoglobin': { value: 8.5, unit: 'g/dL' }, // Critical Low (causes urgent red flag / recommendations)
-          'fasting_glucose': { value: 135, unit: 'mg/dL' }, // High (causes diabetes red flag)
-          'total_cholesterol': { value: 240, unit: 'mg/dL' }, // High
-          'creatinine': { value: 1.0, unit: 'mg/dL' } // Normal
-        }
+        detectedSymptoms: regexResult.detectedSymptoms || [],
+        labValues: {}
       };
     } else {
       return regexResult; // The regex worked fine, return its payload

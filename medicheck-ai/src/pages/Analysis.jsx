@@ -128,7 +128,8 @@ export default function Analysis() {
     symptomAnalysis = {},
     eli10 = {},
     insurance = {},
-    costComparison = []
+    costComparison = [],
+    homeRemedies = []
   } = analysisResult || {}
 
   // Add null/undefined checks for nested properties
@@ -575,6 +576,141 @@ export default function Analysis() {
             )}
           </FadeCard>
         </div>
+
+        {/* Home Remedies - Evidence-Based */}
+        {homeRemedies && homeRemedies.categories && homeRemedies.categories.length > 0 && (
+          <FadeCard delay={0.4}>
+            <div className="section-label">🏠 Evidence-Based Home Remedies</div>
+            <div style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 8, fontStyle: 'italic' }}>
+              {homeRemedies.summary}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 16 }}>
+              Based on your actual lab values • Scientifically proven remedies • Not medical advice
+            </div>
+            
+            {homeRemedies.categories.map((category, i) => (
+              <div key={i} style={{ 
+                marginBottom: 24, 
+                padding: '18px',
+                background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+                borderRadius: '12px',
+                border: '1px solid #bae6fd'
+              }}>
+                <div style={{ 
+                  fontSize: 15, 
+                  fontWeight: 700, 
+                  color: '#0369a1', 
+                  marginBottom: 6,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
+                }}>
+                  <span>🌿 {category.category}</span>
+                  <span style={{ 
+                    fontSize: 11, 
+                    padding: '4px 10px',
+                    background: '#0369a1',
+                    color: 'white',
+                    borderRadius: '12px',
+                    fontWeight: 500
+                  }}>
+                    {category.labValue}
+                  </span>
+                </div>
+                
+                <div style={{ marginTop: 16 }}>
+                  {category.remedies.map((remedy, j) => (
+                    <div key={j} style={{ 
+                      marginBottom: 16,
+                      padding: '14px',
+                      background: 'white',
+                      borderRadius: '8px',
+                      border: '1px solid #e0f2fe'
+                    }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#0c4a6e', marginBottom: 8 }}>
+                        {remedy.remedy}
+                      </div>
+                      <div style={{ fontSize: 13, color: '#334155', marginBottom: 8, lineHeight: 1.6 }}>
+                        {remedy.details}
+                      </div>
+                      <div style={{ 
+                        fontSize: 12, 
+                        color: '#059669', 
+                        marginBottom: 6,
+                        padding: '6px 10px',
+                        background: '#ecfdf5',
+                        borderRadius: '6px'
+                      }}>
+                        <strong>📋 Dosage:</strong> {remedy.dosage}
+                      </div>
+                      <div style={{ 
+                        fontSize: 12, 
+                        color: '#7c3aed', 
+                        marginBottom: 6,
+                        padding: '6px 10px',
+                        background: '#f5f3ff',
+                        borderRadius: '6px'
+                      }}>
+                        <strong>🔬 Evidence:</strong> {remedy.evidence}
+                      </div>
+                      <div style={{ 
+                        fontSize: 11, 
+                        color: '#64748b',
+                        fontStyle: 'italic'
+                      }}>
+                        ⏰ {remedy.when}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            
+            {/* Important Notes */}
+            {homeRemedies.importantNotes && homeRemedies.importantNotes.length > 0 && (
+              <div style={{ 
+                marginTop: 20,
+                padding: '16px',
+                background: '#fef3c7',
+                borderRadius: '10px',
+                border: '1px solid #fcd34d'
+              }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#92400e', marginBottom: 10 }}>
+                  ⚠️ Important Notes
+                </div>
+                <ul style={{ paddingLeft: 18, margin: 0 }}>
+                  {homeRemedies.importantNotes.map((note, i) => (
+                    <li key={i} style={{ marginBottom: 6, fontSize: 12, color: '#78350f', lineHeight: 1.5 }}>
+                      {note}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            
+            {/* Disclaimers */}
+            {homeRemedies.disclaimers && homeRemedies.disclaimers.length > 0 && (
+              <div style={{ 
+                marginTop: 16,
+                padding: '14px',
+                background: '#fee2e2',
+                borderRadius: '10px',
+                border: '1px solid #fca5a5'
+              }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#991b1b', marginBottom: 8 }}>
+                  🩺 Medical Disclaimer
+                </div>
+                <ul style={{ paddingLeft: 18, margin: 0 }}>
+                  {homeRemedies.disclaimers.map((disclaimer, i) => (
+                    <li key={i} style={{ marginBottom: 4, fontSize: 11, color: '#7f1d1d', lineHeight: 1.5 }}>
+                      {disclaimer}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </FadeCard>
+        )}
 
         {/* Cost Comparison */}
         {costComparison && costComparison.length > 0 && (

@@ -92,6 +92,30 @@
   padding: 32px 24px 60px;
 }
 
+.home-reminder-card {
+  max-width: 760px;
+  margin: 16px auto 0;
+  padding: 18px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+
+.reminder-title {
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--blue);
+}
+
+.reminder-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+
 /* Progress steps */
 .steps-progress {
   display: flex;

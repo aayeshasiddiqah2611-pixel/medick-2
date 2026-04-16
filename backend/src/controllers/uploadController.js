@@ -249,6 +249,7 @@ export const uploadAndAnalyze = async (req, res) => {
       eli10: analysis.eli10,
       insurance: analysis.insurance,
       costComparison: analysis.costComparison,
+      homeRemedies: analysis.homeRemedies,
       metadata: analysis.metadata,
       createdAt: new Date()
     };
@@ -278,6 +279,7 @@ export const uploadAndAnalyze = async (req, res) => {
         eli10: responseData.eli10,
         insurance: responseData.insurance,
         costComparison: responseData.costComparison,
+        homeRemedies: responseData.homeRemedies,
         metadata: responseData.metadata,
         createdAt: responseData.createdAt,
         isFallback: isFallback,

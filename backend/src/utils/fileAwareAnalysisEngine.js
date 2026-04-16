@@ -10,6 +10,7 @@ import { getReferenceRange, checkValueStatus } from './medicalKnowledgeBase.js';
 import { explainTestValue, explainCondition } from './eli10Explainer.js';
 import { recommendInsurance, getInsuranceBuyingGuide } from './insuranceRecommender.js';
 import { TEST_COST_DATABASE } from './billAnalyzer.js';
+import { generateHomeRemedies } from './homeRemediesEngine.js';
 
 /**
  * Perform complete file-aware analysis
@@ -169,6 +170,13 @@ export const performFileAwareAnalysis = async ({
     // Red flags
     redFlags: generateRedFlags(labAnalysis, mergedConditions, symptomAnalysis.urgency),
 
+    // Home Remedies (Evidence-Based, using REAL lab values)
+    homeRemedies: generateHomeRemedies(
+      fileAnalysis?.detectedValues || {}, 
+      mergedConditions, 
+      patientData
+    ),
+
     // Advanced Features
     eli10: generateELI10Content(labAnalysis, mergedConditions),
     
@@ -182,18 +190,21 @@ export const performFileAwareAnalysis = async ({
       buyingGuide: getInsuranceBuyingGuide({ age: parseInt(patientData.age) || 30 })
     },
     
-    costComparison: labAnalysis.map(lab => {
-      const testData = Object.values(TEST_COST_DATABASE || {}).find(v => 
-        v.name.toLowerCase().includes(lab.name.toLowerCase()) || 
-        lab.name.toLowerCase().includes(v.name.toLowerCase())
-      );
-      const avg = testData ? testData.avg : (Math.floor(Math.random() * 400) + 100);
-      return {
-        name: lab.name,
-        govt: Math.round(avg * 0.25),
-        private: avg
-      };
-    }),
+    costComparison: labAnalysis
+      .map(lab => {
+        const testData = Object.values(TEST_COST_DATABASE || {}).find(v => 
+          v.name.toLowerCase().includes(lab.name.toLowerCase()) || 
+          lab.name.toLowerCase().includes(v.name.toLowerCase())
+        );
+        if (!testData) return null;
+        const avg = testData.avg;
+        return {
+          name: lab.name,
+          govt: Math.round(avg * 0.25),
+          private: avg
+        };
+      })
+      .filter(Boolean),
     
     // Metadata
     metadata: {

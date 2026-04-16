@@ -101,6 +101,15 @@ export default function Dashboard() {
     >
       <Navbar />
 
+      <div className="home-reminder-card">
+        <div className="reminder-title">Home Remedies Feature</div>
+        <p className="reminder-text">
+          Use real patient inputs, uploaded reports, and measured lab values. The flow is:
+          <strong> Real values → Logic → AI → Custom output</strong>. This app now includes home remedies
+          based on your symptoms and conditions. Always consult your doctor before trying any remedies.
+        </p>
+      </div>
+
       <div className="wizard-wrapper">
         <StepWizard current={step} total={TOTAL_STEPS} />
 
